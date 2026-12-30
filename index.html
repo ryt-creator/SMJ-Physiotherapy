@@ -33,7 +33,7 @@
       <h1 class="mt-5 text-4xl md:text-6xl font-bold leading-[1.1] text-teal-deep">Move with strength again.</h1>
       <p class="mt-4 text-lg max-w-md">Physiotherapy in Mulbarton, Johannesburg South, for pain, injuries and recovery after surgery.</p>
       <div class="mt-7 flex flex-col sm:flex-row gap-3">
-        <a class="btn bg-wa text-white" href="https://wa.me/27634292240" target="_blank" rel="noopener"><i data-lucide="message-circle" class="w-5 h-5"></i>Book on WhatsApp</a>
+        <a class="btn bg-wa text-white" data-wa href="https://api.whatsapp.com/send?phone=27634292240" target="_blank" rel="noopener"><i data-lucide="message-circle" class="w-5 h-5"></i>Book on WhatsApp</a>
         <a class="btn border border-teal text-teal" href="#contact"><i data-lucide="map-pin" class="w-5 h-5"></i>Find the clinic</a>
       </div>
     </div>
@@ -64,7 +64,7 @@
         <tr><th class="py-2 text-left font-medium">Sunday</th><td class="text-right">Closed</td></tr>
       </tbody></table>
       <div class="mt-6 grid gap-3">
-        <a class="btn bg-wa text-white" href="https://wa.me/27634292240" target="_blank" rel="noopener"><i data-lucide="message-circle" class="w-5 h-5"></i>WhatsApp Booking: 063 429 2240</a>
+        <a class="btn bg-wa text-white" data-wa href="https://api.whatsapp.com/send?phone=27634292240" target="_blank" rel="noopener"><i data-lucide="message-circle" class="w-5 h-5"></i>WhatsApp Booking: 063 429 2240</a>
         <a class="btn bg-teal text-white" href="tel:+27100069518"><i data-lucide="phone" class="w-5 h-5"></i>Call Clinic: 010 006 9518</a>
         <a class="btn border border-teal text-teal bg-white" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=23+The+Broads+Street,+Mulbarton,+Johannesburg+South,+2091"><i data-lucide="navigation" class="w-5 h-5"></i>Get Directions</a>
         <a class="text-center text-teal underline py-2" href="mailto:baloiphysio@gmail.com">baloiphysio@gmail.com</a>
@@ -95,6 +95,10 @@
 <script src="https://cdn.jsdelivr.net/npm/lucide@0.383.0/dist/umd/lucide.min.js"></script>
 <script>
 const $ = id => document.getElementById(id);
+
+const waLink = (service = '', payment = '', nameDay = '') => 'https://api.whatsapp.com/send?phone=27634292240&text=' + encodeURIComponent(
+  `Hi SMJ Physiotherapy, I'd like to book an appointment.\n\nService: ${service}\nPayment Type: ${payment}\nName/Preferred Day: ${nameDay}`);
+document.querySelectorAll('[data-wa]').forEach(a => a.href = waLink());
 
 [['activity','Back & Neck Pain Management','Relieve pain and get moving comfortably again.'],
  ['trophy','Sports Injury Rehabilitation','Return to play safely, including field-side sports physio.'],
@@ -148,13 +152,12 @@ function run(key, label){
 }
 function summary(){
   const [need, pay, who] = answers;
-  const text = `Hi SMJ Physiotherapy, I'd like to book an appointment.\n\nCondition/service: ${need}\nPayment: ${pay}\nName and preferred day/time: ${who}`;
   const card = document.createElement('div');
   card.className = 'rounded-2xl bg-white border-2 border-teal p-4 text-sm';
   const title = document.createElement('p'); title.className = 'font-bold text-teal-deep'; title.textContent = 'Your booking request';
-  const body = document.createElement('p'); body.className = 'my-3 whitespace-pre-line break-words'; body.textContent = `Need: ${need}\nPayment: ${pay}\nName and time: ${who}`;
+  const body = document.createElement('p'); body.className = 'my-3 whitespace-pre-line break-words'; body.textContent = `Service: ${need}\nPayment Type: ${pay}\nName/Preferred Day: ${who}`;
   const link = document.createElement('a'); link.className = 'btn w-full bg-wa text-white'; link.target = '_blank'; link.rel = 'noopener';
-  link.href = 'https://wa.me/27634292240?text=' + encodeURIComponent(text); link.textContent = 'Confirm & Send on WhatsApp';
+  link.href = waLink(need, pay, who); link.textContent = 'Confirm & Send on WhatsApp';
   const note = document.createElement('p'); note.className = 'mt-2 text-xs text-slate-500'; note.textContent = 'Your appointment is only booked once the clinic replies to confirm the time.';
   card.append(title, body, link, note); add(card);
 }
