@@ -96,106 +96,157 @@
 <script>
 const $ = id => document.getElementById(id);
 
-const waLink = (service = '', payment = '', nameDay = '') => 'https://api.whatsapp.com/send?phone=27634292240&text=' + encodeURIComponent(
-  `Hi SMJ Physiotherapy, I'd like to book an appointment.\n\nService: ${service}\nPayment Type: ${payment}\nName/Preferred Day: ${nameDay}`);
-document.querySelectorAll('[data-wa]').forEach(a => a.href = waLink());
+const fab = $('fab');
+const chat = $('chat');
+const close = $('close');
+const log = $('log');
+const chips = $('chips');
+const form = $('form');
+const input = $('input');
 
-[['activity','Back & Neck Pain Management','Relieve pain and get moving comfortably again.'],
- ['trophy','Sports Injury Rehabilitation','Return to play safely, including field-side sports physio.'],
- ['bone','Post-Surgery & Orthopaedic Rehabilitation','Guided recovery of strength and movement after surgery.'],
- ['hand','Arthritis & Musculoskeletal Care','Manage stiff, sore joints and muscles.'],
- ['wind','Chest Physiotherapy','Help with breathing and clearing the chest.'],
- ['heart-pulse','Sports & Therapeutic Massage','Ease muscle tension and support recovery.'],
- ['person-standing','Posture Correction & Body Conditioning','Build the strength to sit, stand and move well.']
-].forEach(([icon,name,line]) => $('services').insertAdjacentHTML('beforeend',
-  `<li class="flex gap-4 py-4 border-b border-slate-200"><span class="shrink-0 w-11 h-11 grid place-items-center rounded-xl bg-teal-soft text-teal"><i data-lucide="${icon}" class="w-5 h-5"></i></span><div><h3 class="font-medium text-slate-900">${name}</h3><p class="text-sm">${line}</p></div></li>`));
-if (window.lucide) lucide.createIcons();
+let bookingStep = null;
+let booking = {};
 
-const FAQ = {
-  rates: 'All Medical Aids accepted.\nCash consultation: R699.\nPensioners Special: R400 per session.',
-  treat: 'We treat:\n• Back and neck pain\n• Sports rehab\n• Post-surgery recovery\n• Arthritis\n• Chest physio\n• IOD / WCA cases\n• Massage',
-  hours: '23 The Broads St, Mulbarton (wheelchair accessible).\nMon–Fri 8am–5pm, Sat 8am–1pm. Sunday closed.',
-  iod: 'WCA / IOD workplace injury cases are welcome, and we provide professional medical reports. Please ask the clinic which claim documents to bring.'
-};
-const QUESTIONS = [
-  'What condition or service do you need help with? (e.g., Back pain, Sports injury, Post-op, Pensioner care)',
-  'Will you be paying via Medical Aid, Cash (R699), or Pensioner Rate (R400)?',
-  'What is your name and preferred day/time?'
-];
-const MENU = [['Book Appointment','book'],['Rates & Medical Aid','rates'],['Treatments Offered','treat'],['Hours & Address','hours'],['IOD / Injury on Duty','iod']];
-let step = -1, answers = [];
+function addMessage(message, sender = 'bot') {
+  const bubble = document.createElement('div');
+  bubble.className = sender === 'user' ? 'user-message' : 'bot-message';
+  bubble.textContent = message;
+  log.appendChild(bubble);
+  log.scrollTop = log.scrollHeight;
+}
 
-function add(node){ $('log').appendChild(node); $('log').scrollTop = $('log').scrollHeight; }
-function say(text, mine){
-  const d = document.createElement('div');
-  d.className = 'msg ' + (mine ? 'self-end bg-teal text-white' : 'self-start bg-white border border-slate-200');
-  d.textContent = text; add(d);
+function showBookingQuestion() {
+  const questions = {
+    condition: 'What condition or physiotherapy service would you like help with?',
+    paymentType: 'Will you be paying cash or are you a pensioner?',
+    patientName: 'Please provide your full name.',
+    phoneNumber: 'What is your phone number?',
+    preferredTime: 'Which day and time would you prefer for your appointment?'
+  };
+
+  addMessage(questions[bookingStep]);
 }
-function chips(list){
-  $('chips').replaceChildren(...list.map(([label, key]) => {
-    const b = document.createElement('button');
-    b.type = 'button'; b.className = 'chip'; b.textContent = label;
-    b.onclick = () => key ? run(key, label) : submit(label);
-    return b;
-  }));
-}
-function ask(){
-  say(`Step ${step+1} of 3\n${QUESTIONS[step]}`);
-  chips(step === 1 ? [['Medical Aid'],['Cash (R699)'],['Pensioner Rate (R400)'],['IOD / WCA'],['Cancel booking','cancel']] : [['Cancel booking','cancel']]);
-}
-function run(key, label){
-  if (label) say(label, true);
-  if (key === 'book') { step = 0; answers = []; return ask(); }
-  if (key === 'cancel') { step = -1; say('Booking cancelled. What else can I help with?'); }
-  else say(FAQ[key]);
-  chips(MENU);
-}
-function summary(){
-  const [need, pay, who] = answers;
-  const card = document.createElement('div');
-  card.className = 'rounded-2xl bg-white border-2 border-teal p-4 text-sm';
-  const title = document.createElement('p'); title.className = 'font-bold text-teal-deep'; title.textContent = 'Your booking request';
-  const body = document.createElement('p'); body.className = 'my-3 whitespace-pre-line break-words'; body.textContent = `Service: ${need}\nPayment Type: ${pay}\nName/Preferred Day: ${who}`;
-  const link = document.createElement('a'); link.className = 'btn w-full bg-wa text-white'; link.target = '_blank'; link.rel = 'noopener';
-  link.href = waLink(need, pay, who); link.textContent = 'Confirm & Send on WhatsApp';
-  const note = document.createElement('p'); note.className = 'mt-2 text-xs text-slate-500'; note.textContent = 'Your appointment is only booked once the clinic replies to confirm the time.';
-  card.append(title, body, link, note); add(card);
-}
-const RULES = [
-  [/chest pain|can'?t breathe|cannot breathe|emergency/, 'emergency'],
-  [/\b(book|booking|appointment)\b/, 'book'],
-  [/\b(iod|wca|workmen|on duty|at work)\b/, 'iod'],
-  [/\b(price|prices|cost|costs|rate|rates|fee|fees|cash|pensioners?|medical aid)\b|how much/, 'rates'],
-  [/\b(hours|open|close|closed|saturday|sunday|where|address|location|directions)\b/, 'hours'],
-  [/\b(sports?|back|neck|massage|arthritis|chest|surgery|posture|treat\w*)\b/, 'treat']
-];
-function submit(value){
-  const text = value.trim(); if (!text) return;
-  say(text, true);
-  const t = text.toLowerCase().replace(/’/g, "'");
-  if (RULES[0][0].test(t)) { step = -1; say('If this is urgent, call 10177 (or 112 from a mobile) now. Please don’t wait for a chat reply.'); return chips(MENU); }
-  if (step >= 0) {
-    if (t === 'cancel') return run('cancel');
-    answers[step++] = text;
-    if (step < 3) return ask();
-    step = -1; summary(); return chips(MENU);
+
+async function sendToBackend(data) {
+  const response = await fetch('/api/chat', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(data)
+  });
+
+  const result = await response.json();
+
+  if (!response.ok) {
+    throw new Error(result.error || 'Request failed.');
   }
-  const hit = RULES.slice(1).find(([re]) => re.test(t));
-  if (hit) return run(hit[1]);
-  say('I can help with rates, treatments, hours and bookings. For anything else, call 010 006 9518 or WhatsApp 063 429 2240.');
-  chips(MENU);
+
+  return result;
 }
-function toggle(open){
-  $('chat').classList.toggle('hidden', !open); $('chat').classList.toggle('flex', open);
-  $('fab').classList.toggle('hidden', open); $('fab').setAttribute('aria-expanded', open);
-  if (!open) return $('fab').focus();
-  if (!$('log').children.length) { say('Hello, welcome to SMJ Physiotherapy. Choose an option below or type a question.'); chips(MENU); }
-  $('close').focus();
+
+async function saveBooking() {
+  addMessage('Thank you. I am submitting your booking request...');
+
+  try {
+    const result = await sendToBackend({ booking });
+
+    if (result.bookingStatus !== 'submitted') {
+      throw new Error('Booking was not saved.');
+    }
+
+    addMessage(
+      'Your booking request has been submitted successfully. The clinic will contact you to confirm your appointment.'
+    );
+
+    bookingStep = null;
+    booking = {};
+
+  } catch (error) {
+    addMessage(
+      'Sorry, I could not submit your booking. Please try again later.'
+    );
+    console.error(error);
+  }
 }
-$('fab').onclick = () => toggle(true);
-$('close').onclick = () => toggle(false);
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('chat').classList.contains('hidden')) toggle(false); });
-$('form').onsubmit = e => { e.preventDefault(); submit($('input').value); $('input').value = ''; };
+
+async function askGemini(message) {
+  try {
+    const result = await sendToBackend({ message });
+    addMessage(result.reply || 'Sorry, I could not respond.');
+  } catch (error) {
+    addMessage('Sorry, something went wrong. Please try again.');
+    console.error(error);
+  }
+}
+
+function submit(message) {
+  message = message.trim();
+
+  if (!message) return;
+
+  addMessage(message, 'user');
+  input.value = '';
+
+  if (bookingStep) {
+    const fields = [
+      'condition',
+      'paymentType',
+      'patientName',
+      'phoneNumber',
+      'preferredTime'
+    ];
+
+    booking[bookingStep] = message;
+
+    const currentIndex = fields.indexOf(bookingStep);
+
+    if (currentIndex < fields.length - 1) {
+      bookingStep = fields[currentIndex + 1];
+      showBookingQuestion();
+    } else {
+      saveBooking();
+    }
+
+    return;
+  }
+
+  const bookingWords = [
+    'book',
+    'booking',
+    'appointment',
+    'schedule'
+  ];
+
+  if (bookingWords.some(word => message.toLowerCase().includes(word))) {
+    booking = {};
+    bookingStep = 'condition';
+    showBookingQuestion();
+    return;
+  }
+
+  askGemini(message);
+}
+
+fab.onclick = () => {
+  chat.classList.toggle('open');
+};
+
+close.onclick = () => {
+  chat.classList.remove('open');
+};
+
+form.onsubmit = event => {
+  event.preventDefault();
+  submit(input.value);
+};
+
+if (chips) {
+  chips.addEventListener('click', event => {
+    const button = event.target.closest('button');
+    if (button) submit(button.textContent);
+  });
+}
 </script>
 </body>
 </html>
